@@ -3,7 +3,7 @@
 import { useState } from "react";
 import { useAi } from "./useAi";
 
-export function AiExtract({ onAdd }: { onAdd: (texts: string[]) => Promise<void> }) {
+export function AiExtract({ onAdd }: { onAdd: (texts: string[]) => Promise<boolean | void> }) {
   const ai = useAi<{ items: string[] }>();
   const [text, setText] = useState("");
   const [suggestions, setSuggestions] = useState<string[]>([]);

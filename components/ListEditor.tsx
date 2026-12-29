@@ -35,6 +35,7 @@ import {
 import { formatListDate } from "@/lib/dates";
 import type { ListDetail, ListItem } from "@/lib/types";
 import { AiExtract } from "./AiExtract";
+import { PasteImport } from "./PasteImport";
 
 function SortableRow({
   item,
@@ -146,7 +147,7 @@ export function ListEditor({ initial }: { initial: ListDetail }) {
   const [isDone, setIsDone] = useState(initial.isDone);
   const [text, setText] = useState("");
   const [error, setError] = useState<string | null>(null);
-  const [showAi, setShowAi] = useState(false);
+  const [importPanel, setImportPanel] = useState<"none" | "paste" | "ai">("none");
   const [, startTransition] = useTransition();
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -161,15 +162,17 @@ export function ListEditor({ initial }: { initial: ListDetail }) {
     setError(message);
   }
 
-  async function add(texts: string[]) {
+  async function add(texts: string[]): Promise<boolean> {
     const clean = texts.map((t) => t.trim()).filter(Boolean);
-    if (!clean.length) return;
+    if (!clean.length) return false;
     setError(null);
     try {
       const created = await addItems(initial.id, clean);
       setItems((prev) => [...prev, ...created]);
+      return true;
     } catch (e) {
       fail(e instanceof Error && e.message === "This list is full" ? "This list is full." : "Couldn't add the item.");
+      return false;
     }
   }
 
@@ -307,10 +310,33 @@ export function ListEditor({ initial }: { initial: ListDetail }) {
       </form>
 
       <div>
-        <button onClick={() => setShowAi((v) => !v)} className="text-sm font-medium text-brand-700 hover:underline">
-          {showAi ? "Hide recipe import" : "✨ Import items from a recipe or note"}
-        </button>
-        {showAi && <AiExtract onAdd={add} />}
+        <div className="flex flex-wrap items-center gap-4">
+          <button
+            type="button"
+            onClick={() => setImportPanel((p) => (p === "paste" ? "none" : "paste"))}
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-brand-700 hover:underline"
+            aria-expanded={importPanel === "paste"}
+          >
+            <svg viewBox="0 0 20 20" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={1.8} aria-hidden>
+              <path d="M7 4h6a1 1 0 0 1 1 1v1H6V5a1 1 0 0 1 1-1z" />
+              <rect x="4" y="5" width="12" height="12" rx="2" />
+              <path d="M7.5 10h5M7.5 13h3.5" strokeLinecap="round" />
+            </svg>
+            {importPanel === "paste" ? "Hide pasted text import" : "Import pasted text"}
+          </button>
+          <button
+            type="button"
+            onClick={() => setImportPanel((p) => (p === "ai" ? "none" : "ai"))}
+            className="text-sm font-medium text-brand-700 hover:underline"
+            aria-expanded={importPanel === "ai"}
+          >
+            {importPanel === "ai" ? "Hide recipe import" : "Import from recipe (AI)"}
+          </button>
+        </div>
+        {importPanel === "paste" && (
+          <PasteImport existingItems={items.map((i) => i.text)} onAdd={add} />
+        )}
+        {importPanel === "ai" && <AiExtract onAdd={add} />}
       </div>
 
       <div className="card overflow-hidden">
